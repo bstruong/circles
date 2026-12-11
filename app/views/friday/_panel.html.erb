@@ -1,0 +1,21 @@
+<details class="group flex max-w-[min(18rem,36vw)] shrink-0 flex-col self-stretch overflow-hidden border-l border-stone-300 bg-white open:w-72" open>
+  <summary class="flex cursor-pointer list-none items-center justify-between gap-2 border-b border-stone-200 px-4 py-3 text-sm font-semibold tracking-tight">
+    <span>FRIDAY</span>
+    <span class="hidden text-xs font-normal text-stone-500 group-open:inline">Close</span>
+  </summary>
+  <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
+    <p class="text-stone-500">OPENAI_BASE_URL (AM5+RTX 3060). Writes need Confirm.</p>
+    <%= form_with url: friday_chats_path, class: "flex flex-col gap-2" do %>
+      <%= text_area_tag :message, nil, rows: 3, required: true, placeholder: "Ask FRIDAY…", class: "rounded border border-stone-300 px-2 py-1 text-sm" %>
+      <%= submit_tag "Send", class: "w-fit rounded bg-stone-900 px-3 py-1.5 text-white" %>
+    <% end %>
+    <hr class="border-stone-200">
+    <p class="font-medium">Tool call (human confirm)</p>
+    <%= form_with url: friday_tool_calls_path, class: "flex flex-col gap-2" do %>
+      <%= select_tag :tool, options_for_select(Friday::ToolRegistry.new.names), class: "rounded border border-stone-300 px-2 py-1 text-sm" %>
+      <%= text_area_tag :args_json, "{}", rows: 3, class: "rounded border border-stone-300 px-2 py-1 font-mono text-xs" %>
+      <label class="flex items-center gap-2"><%= check_box_tag :confirmed, "1", false %> Confirm write</label>
+      <%= submit_tag "Run tool", class: "w-fit rounded border border-stone-900 px-3 py-1.5" %>
+    <% end %>
+  </div>
+</details>

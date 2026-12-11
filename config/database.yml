@@ -1,0 +1,43 @@
+# PostgreSQL for Circles.
+# Compose sets POSTGRES_* / DATABASE_URL / QUEUE_DATABASE_URL.
+# Local non-Compose development uses circles_development on system Postgres.
+
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: circles_development
+  host: <%= ENV.fetch("POSTGRES_HOST", "localhost") %>
+  username: <%= ENV.fetch("POSTGRES_USER", ENV["USER"]) %>
+  password: <%= ENV["POSTGRES_PASSWORD"] %>
+
+test:
+  <<: *default
+  database: circles_test
+  host: <%= ENV.fetch("POSTGRES_HOST", "localhost") %>
+  username: <%= ENV.fetch("POSTGRES_USER", ENV["USER"]) %>
+  password: <%= ENV["POSTGRES_PASSWORD"] %>
+
+production:
+  primary:
+    <<: *default
+    database: circles_production
+    username: <%= ENV.fetch("POSTGRES_USER", "circles") %>
+    password: <%= ENV["POSTGRES_PASSWORD"] %>
+    host: <%= ENV.fetch("POSTGRES_HOST", "db") %>
+    <% if ENV["DATABASE_URL"].present? %>
+    url: <%= ENV["DATABASE_URL"] %>
+    <% end %>
+  queue:
+    <<: *default
+    database: circles_production_queue
+    username: <%= ENV.fetch("POSTGRES_USER", "circles") %>
+    password: <%= ENV["POSTGRES_PASSWORD"] %>
+    host: <%= ENV.fetch("POSTGRES_HOST", "db") %>
+    migrations_paths: db/queue_migrate
+    <% if ENV["QUEUE_DATABASE_URL"].present? %>
+    url: <%= ENV["QUEUE_DATABASE_URL"] %>
+    <% end %>

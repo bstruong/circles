@@ -1,0 +1,36 @@
+<% content_for :title, "Log inbound · Outreach · Circles" %>
+<%= render "employment/subnav", active: :outreach %>
+<div class="mt-6">
+  <h1 class="text-2xl font-semibold tracking-tight">Log inbound</h1>
+  <p class="mt-1 text-sm text-stone-600">Manual create · required fields · blank → 422 with alert</p>
+</div>
+<% if @errors.any? %>
+  <div class="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+    <p class="font-medium">Could not log inbound</p>
+    <ul class="mt-1 list-disc pl-5"><% @errors.each do |e| %><li><%= e %></li><% end %></ul>
+  </div>
+<% end %>
+<%= form_with url: employment_outreach_inbound_path, scope: :inbound, class: "mt-6 space-y-6 text-sm" do |f| %>
+  <fieldset>
+    <legend class="text-sm font-semibold uppercase tracking-wide text-stone-500">Contact</legend>
+    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+      <label class="block">Name *<%= f.text_field :full_name, value: @attrs[:full_name], required: true, class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %></label>
+      <label class="block">Email *<%= f.email_field :email, value: @attrs[:email], required: true, class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %></label>
+      <label class="block">Kind *<%= f.select :contact_kind, Employment::OutreachContact::KINDS, { include_blank: "Select", selected: @attrs[:contact_kind] }, required: true, class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %></label>
+      <label class="block">Company *<%= f.text_field :contact_company, value: @attrs[:contact_company], required: true, class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend class="text-sm font-semibold uppercase tracking-wide text-stone-500">Opportunity</legend>
+    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+      <label class="block">Company name *<%= f.text_field :company_name, value: @attrs[:company_name], required: true, class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %></label>
+      <label class="block">Role title *<%= f.text_field :role_title, value: @attrs[:role_title], required: true, class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %></label>
+      <label class="block">Stage *<%= f.select :stage, Employment::OutreachOpportunity::STAGES, { selected: @attrs[:stage] }, required: true, class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %></label>
+      <label class="block">Location<%= f.text_field :location, value: @attrs[:location], class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %></label>
+    </div>
+  </fieldset>
+  <div class="flex justify-end gap-2">
+    <%= link_to "Cancel", employment_outreach_path, class: "rounded border border-stone-300 px-3 py-1.5" %>
+    <%= f.submit "Save", class: "rounded bg-stone-900 px-3 py-1.5 text-white" %>
+  </div>
+<% end %>

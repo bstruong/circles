@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "Circles" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Circles">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="min-h-screen overflow-x-hidden bg-stone-50 text-stone-900">
+    <% if user_signed_in? %>
+      <div class="flex min-h-screen min-w-0">
+        <%= render "layouts/track_nav" %>
+        <main class="min-w-0 flex-1 overflow-x-hidden px-4 py-8 sm:px-6">
+          <% if notice.present? %>
+            <p class="mb-4 text-sm text-emerald-800"><%= notice %></p>
+          <% end %>
+          <% if alert.present? %>
+            <p class="mb-4 text-sm text-red-800"><%= alert %></p>
+          <% end %>
+          <%= yield %>
+        </main>
+        <%= render "friday/panel" %>
+      </div>
+    <% else %>
+      <main class="container mx-auto px-5 py-10">
+        <% if notice.present? %>
+          <p class="mb-4 text-sm text-emerald-800"><%= notice %></p>
+        <% end %>
+        <% if alert.present? %>
+          <p class="mb-4 text-sm text-red-800"><%= alert %></p>
+        <% end %>
+        <%= yield %>
+      </main>
+    <% end %>
+  </body>
+</html>

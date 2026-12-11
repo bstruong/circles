@@ -1,0 +1,8 @@
+<%# Employment nested tabs: Dashboard | Outreach %>
+<% active_tab = local_assigns.fetch(:active) %>
+<nav class="mt-4 flex gap-1 border-b border-stone-200 text-sm" aria-label="Employment">
+  <%= link_to "Dashboard", employment_root_path,
+        class: "px-3 py-2 #{active_tab == :dashboard ? "border-b-2 border-stone-900 font-semibold text-stone-900" : "border-b-2 border-transparent text-stone-600 hover:text-stone-900"}" %>
+  <%= link_to "Outreach", employment_outreach_path,
+        class: "px-3 py-2 #{active_tab == :outreach ? "border-b-2 border-stone-900 font-semibold text-stone-900" : "border-b-2 border-transparent text-stone-600 hover:text-stone-900"}" %>
+</nav>

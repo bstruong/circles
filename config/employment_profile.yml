@@ -1,0 +1,37 @@
+# Circles Employment rules triage (Scout-shaped).
+thresholds:
+  strong: 75
+  maybe: 60
+title:
+  boost:
+    - forward deployed
+    - FDE
+    - field engineer
+    - solutions engineer
+    - software engineer
+    - product engineer
+    - applied AI
+    - AI engineer
+  penalize:
+    - intern
+    - recruiter
+    - SDR
+    - data scientist
+must_have: []
+must_not:
+  - unpaid internship
+location:
+  prefer:
+    - San Francisco
+    - Remote
+  remote: prefer
+# Edit these for ATS form pastes (Employment dashboard Copy buttons).
+links:
+  linkedin: https://www.linkedin.com/in/example
+  github: https://github.com/example
+# Auto follow-up after outbound outreach touch (business days).
+outreach:
+  follow_up_business_days: 5
+# Auto follow-up for new applications (days).
+apply_log:
+  follow_up_days: 7

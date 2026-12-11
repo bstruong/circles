@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+if [[ ! -f .env ]]; then
+  if [[ -f .env.example ]]; then
+    cp .env.example .env
+    if command -v ruby >/dev/null 2>&1; then
+      secret="$(ruby -e 'require "securerandom"; puts SecureRandom.hex(64)')"
+    else
+      secret="$(openssl rand -hex 64)"
+    fi
+    # Replace placeholder SECRET_KEY_BASE when still the example value.
+    if grep -q '^SECRET_KEY_BASE=replace-with-rails-secret$' .env; then
+      sed -i "s/^SECRET_KEY_BASE=replace-with-rails-secret$/SECRET_KEY_BASE=${secret}/" .env
+    fi
+    echo "Created .env from .env.example (generated SECRET_KEY_BASE)."
+  else
+    echo "Missing .env and .env.example" >&2
+    exit 1
+  fi
+fi
+
+docker compose up -d --build "$@"
+echo "Circles is coming up at http://127.0.0.1:3000"

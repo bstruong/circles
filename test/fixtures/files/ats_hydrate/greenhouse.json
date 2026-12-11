@@ -1,0 +1,8 @@
+{
+  "ats_provider": "greenhouse",
+  "canonical_url": "https://boards.greenhouse.io/acme/jobs/42",
+  "company_name": "acme",
+  "role_title": "Forward Deployed Engineer",
+  "jd_text": "Ship customer-facing agents. Python and TypeScript.",
+  "questions": [{"label": "Why this role?"}]
+}

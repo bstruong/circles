@@ -1,0 +1,18 @@
+#!/bin/bash -e
+
+prepare_db() {
+  ./bin/rails db:prepare
+  ./bin/rails db:seed
+}
+
+# Direct Puma: ./bin/rails server ...
+if [ "${1}" = "./bin/rails" ] && [ "${2}" = "server" ]; then
+  prepare_db
+fi
+
+# Thruster wrapper: ./bin/thrust ./bin/rails server
+if [ "${1}" = "./bin/thrust" ] && [ "${@: -2:1}" = "./bin/rails" ] && [ "${@: -1:1}" = "server" ]; then
+  prepare_db
+fi
+
+exec "${@}"

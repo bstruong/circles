@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+# Default: keep named volume circles_pg. Pass -v only when wiping intentionally.
+docker compose down "$@"
+echo "Circles stopped. Named volume circles_pg retained unless you passed -v."

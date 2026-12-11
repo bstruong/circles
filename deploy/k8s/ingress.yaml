@@ -1,0 +1,27 @@
+# Tailscale L7 Ingress: Serve terminates HTTPS (Let's Encrypt via tailnet HTTPS
+# Certificates) and proxies HTTP to the ClusterIP Service. No Funnel.
+# Requires MagicDNS + HTTPS Certificates enabled in the Tailscale admin console.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: circles
+  namespace: circles
+  labels:
+    app.kubernetes.io/name: circles
+  annotations:
+    tailscale.com/tags: "tag:k8s,tag:mcp"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - circles-mcp
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: circles
+                port:
+                  number: 80

@@ -1,0 +1,20 @@
+# ClusterIP only — no LoadBalancer / public Ingress / NodePort.
+# Tailscale Operator publishes https://circles-mcp.<tailnet>.ts.net via Ingress
+# (deploy/k8s/ingress.yaml). Do not re-add L3 expose annotations: same MagicDNS
+# hostname cannot be both an L3 Service proxy and an L7 Ingress proxy.
+apiVersion: v1
+kind: Service
+metadata:
+  name: circles
+  namespace: circles
+  labels:
+    app.kubernetes.io/name: circles
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: circles
+    app.kubernetes.io/component: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

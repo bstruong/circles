@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Workstation Playwright hydrate for one ATS assist. Draft-only — no apply.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
+[[ $# -ge 1 ]] || { echo "usage: bin/circles-ats-assist <assist-uuid|url>" >&2; exit 2; }
+arg="$1"
+hydrate_dir="$root/script/ats_hydrate"
+js="$hydrate_dir/hydrate.mjs"
+# Local package (not npx -p): npm 11 ESM resolve needs node_modules next to hydrate.mjs.
+ensure_playwright() {
+  [[ -d "$hydrate_dir/node_modules/playwright" ]] && return 0
+  command -v npm >/dev/null || { echo "npm required (mise node) for Playwright" >&2; exit 1; }
+  echo "Installing Playwright → $hydrate_dir" >&2
+  (cd "$hydrate_dir" && npm install --no-fund --no-audit)
+}
+run_rails() {
+  if docker compose ps --status running -q web >/dev/null 2>&1; then
+    docker compose exec -T -e ASSIST_ID="${ASSIST_ID:-}" -e ASSIST_URL="${ASSIST_URL:-}" \
+      -e ASSIST_ERR="${ASSIST_ERR:-}" -e EXTRACT_JSON="${EXTRACT_JSON:-}" \
+      web ./bin/rails runner "$1"
+  else ./bin/rails runner "$1"; fi
+}
+if [[ "$arg" == http://* || "$arg" == https://* ]]; then
+  export ASSIST_URL="$arg"
+  # CreateAtsAssist lives in app/services/employment/create_ats_assist.rb (Zeitwerk).
+  # NameError almost always means a stale Compose image — rebuild with bin/circles-up.
+  id="$(run_rails 'begin; r=Employment::CreateAtsAssist.new.call(raw_url: ENV.fetch("ASSIST_URL")); abort(r.error) unless r.ok?; puts r.assist.id; rescue NameError => e; abort("#{e.message} — rebuild Compose: bin/circles-up"); end')"
+else id="$arg"; fi
+export ASSIST_ID="$id"
+url="$(run_rails 'a=Employment::AtsAssist.find(ENV.fetch("ASSIST_ID")); a.update!(status: "hydrating"); puts a.source_url')"
+echo "Hydrating $id → $url" >&2
+ensure_playwright
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
+tmp="$(mktemp)"; trap 'rm -f "$tmp" "$tmp.err"' EXIT
+if ! node "$js" "$url" >"$tmp" 2>"$tmp.err"; then
+  export ASSIST_ERR="$(tr '\n' ' ' <"$tmp.err" | cut -c1-400)"
+  run_rails 'Employment::AtsHydrate.new.mark_failed!(Employment::AtsAssist.find(ENV.fetch("ASSIST_ID")), ENV.fetch("ASSIST_ERR"))' || true
+  cat "$tmp.err" >&2; exit 1
+fi
+export EXTRACT_JSON="$(cat "$tmp")"
+run_rails 'Employment::AtsHydrate.new.apply_json!(Employment::AtsAssist.find(ENV.fetch("ASSIST_ID")), ENV.fetch("EXTRACT_JSON")); puts "ready"'
+echo "Done. Refresh Employment → Copy prompt for Gemini." >&2

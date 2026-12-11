@@ -1,0 +1,7 @@
+# Circles on AM5 Fedora k3s (Option B). Apply: kubectl apply -f deploy/k8s/
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: circles
+  labels:
+    app.kubernetes.io/name: circles

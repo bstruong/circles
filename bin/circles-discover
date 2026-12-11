@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+docker compose run --rm --no-deps web ./bin/rails runner 'Employment::Discover.new.call.each { |r| puts(r.ok? ? "OK  #{r.board.name}: upserted=#{r.upserted}" : "ERR #{r.board.name}: #{r.error}") }'

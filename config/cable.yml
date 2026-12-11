@@ -1,0 +1,11 @@
+development:
+  adapter: async
+
+test:
+  adapter: test
+
+production:
+  # In-memory async Cable requires publishers and WebSocket clients in the same
+  # process. Pair with `solid_queue_mode :async` in puma.rb (Compose). Use
+  # solid_cable on Postgres if Solid Queue (or Puma) runs in a separate process.
+  adapter: async

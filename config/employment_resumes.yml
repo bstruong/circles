@@ -1,0 +1,8 @@
+# Resume variants for Employment apply log (files in config/resumes/).
+variants:
+  fde:
+    label: "FDE — Forward Deployed (example)"
+    file: example_resume_fde.pdf
+  swe:
+    label: "SWE — Software Engineer (example)"
+    file: example_resume_swe.pdf

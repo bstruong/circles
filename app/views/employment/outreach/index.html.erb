@@ -1,0 +1,101 @@
+<% content_for :title, "Outreach · Employment · Circles" %>
+<%= render "employment/subnav", active: :outreach %>
+<div class="mt-6 flex min-w-0 flex-wrap items-baseline justify-between gap-4">
+  <div class="min-w-0">
+    <h1 class="text-2xl font-semibold tracking-tight">Outreach</h1>
+    <p class="mt-1 text-stone-600">Inbound recruiters, HMs, founders · reminders + Carnelian ingest</p>
+  </div>
+  <%= link_to "Log inbound", new_employment_outreach_inbound_path, class: "shrink-0 rounded bg-stone-900 px-3 py-1.5 text-sm text-white" %>
+</div>
+<section class="mt-6 grid gap-3 sm:grid-cols-3">
+  <div class="rounded border border-red-200 bg-red-50 px-3 py-2">
+    <p class="text-2xl font-semibold text-red-800"><%= @overdue_count %></p>
+    <p class="text-sm text-red-700">Overdue reminders</p>
+  </div>
+  <div class="rounded border border-stone-200 bg-white px-3 py-2">
+    <p class="text-2xl font-semibold"><%= @open_count %></p>
+    <p class="text-sm text-stone-600">Open opportunities</p>
+  </div>
+  <div class="rounded border border-stone-200 bg-white px-3 py-2">
+    <p class="text-2xl font-semibold"><%= @ingest_count %></p>
+    <p class="text-sm text-stone-600">Ingests today</p>
+  </div>
+</section>
+<section class="mt-8">
+  <div class="flex items-baseline justify-between gap-2">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Reminder tray</h2>
+    <span class="text-xs text-stone-500">Due / Overdue · P2</span>
+  </div>
+  <div class="mt-2 max-w-full overflow-x-auto">
+    <table class="w-full min-w-[40rem] text-left text-sm">
+      <thead><tr class="border-b border-stone-200 text-stone-500"><th class="py-1">When</th><th>Company / role</th><th>Contact</th><th>Next action</th><th></th></tr></thead>
+      <tbody>
+        <% if @reminders.empty? %>
+          <tr><td colspan="5" class="py-3 text-stone-500">No reminders yet — P2 wires Create/Snooze/Done.</td></tr>
+        <% else %>
+          <% @reminders.each do |r| %>
+            <tr class="border-b border-stone-100">
+              <td class="py-2 pr-3 font-medium"><%= r[:when] %></td>
+              <td class="pr-3"><span class="font-medium"><%= r[:company] %></span><br><span class="text-stone-500"><%= r[:role] %></span></td>
+              <td class="pr-3"><%= r[:contact] %></td>
+              <td class="pr-3"><%= r[:action] %></td>
+              <td class="whitespace-nowrap text-right">
+                <button type="button" class="underline text-stone-700" disabled>Snooze</button>
+                <button type="button" class="ml-2 underline text-stone-700" disabled>Done</button>
+              </td>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="mt-8">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Open opportunities</h2>
+  <div class="mt-2 max-w-full overflow-x-auto">
+    <table class="w-full min-w-[40rem] text-left text-sm">
+      <thead><tr class="border-b border-stone-200 text-stone-500"><th class="py-1">Company</th><th>Role</th><th>Stage</th><th>Primary contact</th><th>Next reminder</th><th>Last touch</th></tr></thead>
+      <tbody>
+        <% if @opportunities.empty? %>
+          <tr><td colspan="6" class="py-3 text-stone-500">No open opportunities — <%= link_to "Log inbound", new_employment_outreach_inbound_path, class: "underline" %>.</td></tr>
+        <% else %>
+          <% @opportunities.each do |o| %>
+            <% overdue = o.next_reminder_at.present? && o.next_reminder_at < Time.current %>
+            <tr class="border-b border-stone-100 <%= "bg-red-50" if overdue %>">
+              <td class="py-2 pr-3 font-medium"><%= link_to o.company_name, employment_outreach_opportunity_path(o), class: "underline" %></td>
+              <td class="pr-3"><%= o.role_title %></td>
+              <td class="pr-3"><span class="rounded bg-stone-100 px-1.5 py-0.5 text-xs"><%= o.stage %></span></td>
+              <td class="pr-3"><%= link_to o.primary_contact.full_name, employment_outreach_contact_path(o.primary_contact), class: "underline" %></td>
+              <td class="pr-3 <%= "font-medium text-red-800" if overdue %>"><%= o.next_reminder_at ? l(o.next_reminder_at, format: :short) : "—" %></td>
+              <td class="pr-3 text-stone-500"><%= l(o.last_touched_at, format: :short) %></td>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="mt-8 grid gap-6 lg:grid-cols-2">
+  <div>
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Recent Carnelian ingests</h2>
+    <ul class="mt-2 space-y-2 text-sm">
+      <% if @ingests.empty? %>
+        <li class="text-stone-500">No ingests yet — P3 consumes <code class="text-xs">outreach.candidate.v1</code>.</li>
+      <% else %>
+        <% @ingests.each do |i| %>
+          <li class="flex items-baseline justify-between gap-3 border-b border-stone-100 pb-2">
+            <span><%= i[:summary] %><br><span class="text-stone-500"><%= i[:at] %></span></span>
+            <span class="font-medium"><%= i[:result] %></span>
+          </li>
+        <% end %>
+      <% end %>
+    </ul>
+  </div>
+  <div>
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Mailboxes</h2>
+    <div class="mt-2 rounded border border-stone-200 bg-stone-50 px-3 py-3 text-sm text-stone-700">
+      <p class="font-medium">Managed in Carnelian</p>
+      <p class="mt-1 text-stone-600">Sync, OAuth, filters, and mining confirm live in Carnelian. Circles only consumes confirmed <code class="text-xs">outreach.candidate.v1</code> payloads.</p>
+    </div>
+  </div>
+</section>

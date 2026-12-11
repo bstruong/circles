@@ -1,0 +1,4 @@
+# Devise users for tests — password is "password123"
+owner:
+  email: owner@circles.local
+  encrypted_password: <%= Devise::Encryptor.digest(User, "password123") %>

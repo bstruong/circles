@@ -1,0 +1,24 @@
+// PASTE ONLY into the Tailscale admin policy editor — do NOT apply from agents/CI.
+// Review tag ownership against your Operator install before save.
+{
+  "tagOwners": {
+    "tag:k8s-operator": ["autogroup:admin"],
+    "tag:k8s": ["tag:k8s-operator"],
+    "tag:mcp": ["tag:k8s-operator", "autogroup:admin"],
+    "tag:grokbot": ["autogroup:admin"]
+  },
+  "acls": [
+    {
+      "action": "accept",
+      "src": ["tag:grokbot"],
+      "dst": ["tag:mcp:443"]
+    }
+  ],
+  "tests": [
+    {
+      "src": "tag:grokbot",
+      "accept": ["tag:mcp:443"],
+      "deny": ["192.168.0.1:22", "tag:mcp:22"]
+    }
+  ]
+}

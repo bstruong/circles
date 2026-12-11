@@ -1,0 +1,243 @@
+<% content_for :title, "Employment · Circles" %>
+<% content_for :head do %>
+  <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% end %>
+<%= turbo_stream_from "employment_ats_assists" %>
+<%= render "employment/subnav", active: :dashboard %>
+<div class="mt-6 flex min-w-0 flex-wrap items-baseline justify-between gap-4">
+  <div class="min-w-0">
+    <h1 class="text-2xl font-semibold tracking-tight">Employment</h1>
+    <p class="mt-1 text-stone-600">Inbox (strong/maybe) and pipeline. Discover polls enabled boards.</p>
+  </div>
+  <%= button_to "Run discover", employment_discover_path, method: :post, class: "shrink-0 rounded bg-stone-900 px-3 py-1.5 text-sm text-white" %>
+</div>
+
+<section class="mt-8">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Profile links</h2>
+  <p class="mt-1 text-sm text-stone-600">Quick copy for ATS forms. Edit URLs in <code class="text-xs">config/employment_profile.yml</code>.</p>
+  <ul class="mt-3 space-y-2 text-sm">
+    <% [
+         ["LinkedIn", @profile.linkedin_url],
+         ["GitHub", @profile.github_url]
+       ].each do |label, url| %>
+      <% next if url.blank? %>
+      <li class="flex flex-wrap items-center gap-2" data-controller="clipboard" data-clipboard-success-value="Copied">
+        <span class="w-20 font-medium text-stone-700"><%= label %></span>
+        <input type="text" readonly data-clipboard-target="source" value="<%= url %>"
+               class="min-w-0 max-w-full flex-1 basis-48 rounded border border-stone-300 bg-stone-50 px-2 py-1 font-mono text-xs">
+        <button type="button" data-action="clipboard#copy" class="rounded bg-stone-800 px-3 py-1 text-white">Copy</button>
+        <span data-clipboard-target="status" class="text-stone-500"></span>
+        <%= link_to "Open", url, target: "_blank", rel: "noopener", class: "underline text-stone-600" %>
+      </li>
+    <% end %>
+  </ul>
+</section>
+
+<section class="mt-8">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">ATS assist (one URL)</h2>
+  <p class="mt-1 text-sm text-stone-600">Paste a job URL and <strong>Extract</strong> — Playwright pulls JD/questions and builds the Gemini prompt (draft-only, no apply). Status updates live.</p>
+  <%= form_with url: employment_ats_assists_path, scope: :ats_assist, class: "mt-3 flex min-w-0 flex-wrap gap-2 text-sm" do |f| %>
+    <%= f.url_field :source_url, placeholder: "https://boards.greenhouse.io/…", required: true, disabled: @assist_busy, class: "min-w-0 max-w-full flex-1 basis-64 rounded border border-stone-300 px-2 py-1" %>
+    <%= f.submit @assist_busy ? "Extract in flight…" : "Extract", disabled: @assist_busy, class: "shrink-0 rounded bg-stone-800 px-3 py-1 text-white disabled:opacity-50" %>
+  <% end %>
+  <% if @assists.any? %>
+    <div class="mt-4 space-y-4 text-sm">
+      <% @assists.each do |a| %>
+        <article class="rounded-lg border border-stone-300 bg-white p-4 shadow-sm" data-controller="clipboard mark-applied">
+          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span class="font-medium"><%= a.status %></span>
+            <% if a.ats_provider.present? %><span class="text-stone-500">· <%= a.ats_provider %></span><% end %>
+            <%= link_to a.source_url.truncate(64), a.source_url, target: "_blank", class: "underline break-all text-stone-700" %>
+          </div>
+          <% if a.status == "hydrating" %>
+            <p class="mt-2 text-stone-500">Extracting…</p>
+          <% elsif a.status.in?(%w[pending failed]) %>
+            <% if a.status == "failed" %>
+              <p class="mt-2 text-red-700"><%= a.error_message.presence || "extract failed" %></p>
+            <% end %>
+            <%= button_to "Extract", extract_employment_ats_assist_path(a), method: :post, class: "mt-3 rounded bg-stone-800 px-3 py-1 text-xs text-white" %>
+          <% elsif a.status == "ready" && a.prompt_package.present? %>
+            <% if a.role_title.present? || a.company_name.present? %>
+              <p class="mt-2 text-stone-700"><%= [a.role_title, a.company_name].compact.join(" · ") %></p>
+            <% end %>
+            <textarea data-clipboard-target="source" rows="6" class="mt-2 w-full rounded border border-stone-300 p-2 font-mono text-xs"><%= a.prompt_package %></textarea>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" data-action="clipboard#copy" class="rounded bg-stone-800 px-3 py-1 text-white">Copy prompt for Gemini</button>
+              <span data-clipboard-target="status" class="text-stone-500"></span>
+              <%= button_to "Extract", extract_employment_ats_assist_path(a), method: :post, class: "rounded bg-stone-600 px-2 py-1 text-xs text-white" %>
+              <button type="button" data-action="mark-applied#open" class="rounded bg-stone-700 px-3 py-1 text-xs text-white">Mark applied</button>
+            </div>
+            <dialog data-mark-applied-target="dialog" class="w-full max-w-md rounded-lg border border-stone-300 p-4 shadow-lg backdrop:bg-stone-900/40" <%= "open" if @mark_applied_assist_id == a.id && @mark_applied_error.present? %>>
+              <h3 class="text-base font-semibold">Mark applied</h3>
+              <% if @mark_applied_assist_id == a.id && @mark_applied_error.present? %>
+                <p class="mt-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert"><%= @mark_applied_error %></p>
+              <% end %>
+              <dl class="mt-3 space-y-1 text-stone-700">
+                <div><dt class="inline text-stone-500">Company</dt> <dd class="inline"><%= a.company_name.presence || "—" %></dd></div>
+                <div><dt class="inline text-stone-500">Role</dt> <dd class="inline"><%= a.role_title.presence || "—" %></dd></div>
+                <div><dt class="inline text-stone-500">JD</dt> <dd class="inline break-all"><%= link_to (a.canonical_url.presence || a.source_url).truncate(48), a.canonical_url.presence || a.source_url, target: "_blank", class: "underline" %></dd></div>
+              </dl>
+              <%= form_with url: employment_applications_path, multipart: true, class: "mt-4 space-y-3" do %>
+                <%= hidden_field_tag :ats_assist_id, a.id %>
+                <div>
+                  <label class="block text-xs font-medium text-stone-500">Resume *</label>
+                  <%= select_tag :resume_variant,
+                        options_for_select(Employment::Resumes.options_for_select, Employment::Resumes.suggest_for(a.role_title)),
+                        include_blank: "Select resume",
+                        data: { mark_applied_target: "resume", action: "change->mark-applied#syncConfirm" },
+                        class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %>
+                  <%= file_field_tag :resume_file, accept: ".pdf,.doc,.docx,application/pdf",
+                        data: { mark_applied_target: "resumeFile", action: "change->mark-applied#syncConfirm" },
+                        class: "mt-1 block w-full text-xs" %>
+                  <p class="mt-0.5 text-[11px] text-stone-500">Upload overrides catalog.</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-stone-500">Cover letter</label>
+                  <%= select_tag :cover_variant, options_for_select([["(none)", ""]]), class: "mt-1 w-full rounded border border-stone-300 px-2 py-1" %>
+                  <%= file_field_tag :cover_file, accept: ".pdf,.doc,.docx,application/pdf", class: "mt-1 block w-full text-xs" %>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                  <button type="button" data-action="mark-applied#close" class="rounded border border-stone-300 px-3 py-1">Cancel</button>
+                  <%= submit_tag "Confirm", data: { mark_applied_target: "confirm" }, disabled: Employment::Resumes.suggest_for(a.role_title).blank?, class: "rounded bg-stone-800 px-3 py-1 text-white disabled:opacity-50" %>
+                </div>
+              <% end %>
+            </dialog>
+          <% end %>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<section class="mt-10">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Apply log</h2>
+  <p class="mt-1 text-sm text-stone-600">Personal tracker — separate from the board pipeline. Draft-only; does not submit ATS forms.</p>
+  <% log_app = @application&.errors&.any? ? @application : Employment::Application.new(status: "saved") %>
+  <%= form_with model: log_app, url: employment_applications_path, scope: :application, class: "mt-3 flex min-w-0 flex-wrap gap-2 text-sm" do |f| %>
+    <% if log_app.errors.any? %>
+      <div class="w-full basis-full rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+        <p class="font-medium">Could not log application</p>
+        <ul class="mt-1 list-disc pl-5">
+          <% log_app.errors.full_messages.each do |msg| %>
+            <li><%= msg %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+    <%= f.text_field :company_name, placeholder: "Company", required: true, class: "min-w-0 flex-1 basis-28 rounded border border-stone-300 px-2 py-1" %>
+    <%= f.text_field :role_title, placeholder: "Role", required: true, class: "min-w-0 flex-1 basis-28 rounded border border-stone-300 px-2 py-1" %>
+    <%= f.url_field :jd_url, placeholder: "JD URL", class: "min-w-0 max-w-full flex-1 basis-48 rounded border border-stone-300 px-2 py-1" %>
+    <%= f.select :status, Employment::Application::STATUSES, {}, class: "rounded border border-stone-300 px-2 py-1" %>
+    <%= f.select :ats_provider, Employment::Application::PROVIDERS, { include_blank: "ATS" }, required: true, class: "rounded border border-stone-300 px-2 py-1" %>
+    <%= f.select :resume_variant, Employment::Resumes.options_for_select, { include_blank: "Resume" }, required: true, class: "rounded border border-stone-300 px-2 py-1" %>
+    <%= f.select :cover_variant, [["(none)", ""]], { include_blank: false }, class: "rounded border border-stone-300 px-2 py-1" %>
+    <%= f.submit "Log application", class: "rounded bg-stone-800 px-3 py-1 text-white" %>
+  <% end %>
+  <% if @applications.empty? %>
+    <p class="mt-2 text-sm text-stone-500">No applications logged yet.</p>
+  <% else %>
+    <div class="mt-3 max-w-full overflow-x-auto">
+    <table class="w-full min-w-[40rem] text-left text-sm">
+      <thead>
+        <tr class="border-b border-stone-200 text-stone-500">
+          <th class="py-1">Company</th><th>Role</th><th>Status</th><th>Applied</th><th>Resume</th><th>Cover</th><th>JD</th><th>ATS</th><th>Update</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @applications.each do |app| %>
+          <tr class="border-b border-stone-100">
+            <td class="py-2 pr-3 font-medium"><%= app.company_name %></td>
+            <td class="pr-3"><%= app.role_title %></td>
+            <td class="pr-3"><%= app.status %></td>
+            <td class="pr-3 text-stone-500"><%= app.applied_on %></td>
+            <td class="pr-3 text-stone-500"><%= app.resume_label %></td>
+            <td class="pr-3 text-stone-500"><%= app.cover_label %></td>
+            <td class="pr-3"><%= app.jd_url.present? ? link_to("JD", app.jd_url, target: "_blank", class: "underline") : "—" %></td>
+            <td class="pr-3 text-stone-500"><%= app.ats_provider.presence || "—" %></td>
+            <td>
+              <%= form_with url: employment_application_path(app), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+                <%= select_tag "application[status]", options_for_select(Employment::Application::STATUSES, (@application_update&.id == app.id ? @application_update.status : app.status)), class: "rounded border border-stone-300 px-1" %>
+                <%= submit_tag "Save", class: "underline" %>
+                <% if @application_update&.id == app.id && @application_update_error.present? %>
+                  <span class="w-full text-xs text-red-800" role="alert"><%= @application_update_error %></span>
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    </div>
+  <% end %>
+</section>
+
+<section class="mt-8">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Boards</h2>
+  <ul class="mt-2 space-y-1 text-sm">
+    <% @boards.each do |b| %>
+      <li><span class="font-medium"><%= b.name %></span> · <%= b.ats %><%= " · off" unless b.enabled? %></li>
+    <% end %>
+  </ul>
+  <%= form_with url: employment_boards_path, scope: :ats_board, class: "mt-3 flex flex-wrap gap-2 text-sm" do |f| %>
+    <%= f.text_field :name, placeholder: "Name", required: true, class: "rounded border border-stone-300 px-2 py-1" %>
+    <%= f.select :ats, Employment::AtsBoard::ATS, {}, class: "rounded border border-stone-300 px-2 py-1" %>
+    <%= f.text_field :board_token, placeholder: "Board token", class: "rounded border border-stone-300 px-2 py-1" %>
+    <%= f.hidden_field :enabled, value: true %>
+    <%= f.submit "Add board", class: "rounded bg-stone-800 px-3 py-1 text-white" %>
+  <% end %>
+</section>
+
+<section class="mt-10">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Strong / maybe inbox</h2>
+  <% if @inbox.empty? %>
+    <p class="mt-2 text-sm text-stone-500">Empty. Add a board and run discover.</p>
+  <% else %>
+    <div class="mt-3 max-w-full overflow-x-auto">
+    <table class="w-full min-w-[28rem] text-left text-sm">
+      <thead><tr class="border-b border-stone-200 text-stone-500"><th class="py-1">Score</th><th>Title</th><th>Board</th><th>Move</th></tr></thead>
+      <tbody>
+        <% @inbox.each do |job| %>
+          <tr class="border-b border-stone-100">
+            <td class="py-2 pr-3"><%= job.score %> · <%= job.label %></td>
+            <td class="pr-3"><%= job.url.present? ? link_to(job.title, job.url, target: "_blank", class: "underline") : job.title %></td>
+            <td class="pr-3 text-stone-500"><%= job.ats_board.name %></td>
+            <td>
+              <%= form_with url: employment_job_path(job), method: :patch, class: "inline" do %>
+                <%= hidden_field_tag "job[status]", "interested" %>
+                <%= submit_tag "Interested", class: "underline text-stone-800" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    </div>
+  <% end %>
+</section>
+
+<section class="mt-10">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-500">Pipeline</h2>
+  <% if @pipeline.empty? %>
+    <p class="mt-2 text-sm text-stone-500">No pipeline jobs yet.</p>
+  <% else %>
+    <div class="mt-3 max-w-full overflow-x-auto">
+    <table class="w-full min-w-[24rem] text-left text-sm">
+      <thead><tr class="border-b border-stone-200 text-stone-500"><th class="py-1">Status</th><th>Title</th><th>Update</th></tr></thead>
+      <tbody>
+        <% @pipeline.each do |job| %>
+          <tr class="border-b border-stone-100">
+            <td class="py-2 pr-3"><%= job.status %></td>
+            <td class="pr-3"><%= job.title %></td>
+            <td>
+              <%= form_with url: employment_job_path(job), method: :patch, class: "flex gap-2" do %>
+                <%= select_tag "job[status]", options_for_select(Employment::Job::STATUSES, job.status), class: "rounded border border-stone-300 px-1" %>
+                <%= submit_tag "Save", class: "underline" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    </div>
+  <% end %>
+</section>

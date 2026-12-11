@@ -1,0 +1,11 @@
+{
+  "ats_provider": "ashby",
+  "canonical_url": "https://jobs.ashbyhq.com/acme/role-1",
+  "company_name": "acme",
+  "role_title": "Deployment Engineer",
+  "jd_text": "Own customer deployments. Rails and APIs.",
+  "questions": [
+    { "label": "Name", "required": true, "input_type": "text" },
+    { "label": "Why do you want to work at Acme?", "required": false, "input_type": "textarea", "id": "q-why" }
+  ]
+}

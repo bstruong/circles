@@ -1,0 +1,8 @@
+{
+  "ats_provider": "gem",
+  "canonical_url": "https://jobs.gem.com/acme/se",
+  "company_name": "acme",
+  "role_title": "Integrations Engineer",
+  "jd_text": "Build partner integrations. TypeScript.",
+  "questions": [{"label": "Biggest integration you shipped?"}]
+}

@@ -1,0 +1,64 @@
+# Free Shrek gates: ≤150 LOC + invariant scan + sticky. No paid LLM/APIs.
+name: Review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    name: Shrek Review Gates
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - id: gates
+        name: Size gate + invariant scan
+        env:
+          # Use origin/<base_ref> (not stale event base.sha): merge checkout + concurrent
+          # main landings otherwise inflate churn vs an outdated base tip.
+          DIFF_BASE: origin/${{ github.base_ref }}
+        run: |
+          set +e; SOUT=$(./scripts/check-diff-size.sh 2>&1); SRC=$?; set -e; echo "$SOUT"
+          set +e; COUT=$(python3 scripts/circles_invariant_scan.py 2>&1); CRC=$?; set -e; echo "$COUT"
+          echo "size_rc=$SRC" >>"$GITHUB_OUTPUT"; echo "scan_rc=$CRC" >>"$GITHUB_OUTPUT"
+          { echo "scan_out<<EOF"; echo "$COUT"; echo EOF; } >>"$GITHUB_OUTPUT"
+          L='${{ join(github.event.pull_request.labels.*.name, ',') }}'
+          [[ $SRC -ne 0 && ,$L, == *,large-change-approved,* ]] && echo waived=true >>"$GITHUB_OUTPUT" || echo waived=false >>"$GITHUB_OUTPUT"
+      - name: Upsert sticky Shrek verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIZE_RC: ${{ steps.gates.outputs.size_rc }}
+          SIZE_WAIVED: ${{ steps.gates.outputs.waived }}
+          SCAN_RC: ${{ steps.gates.outputs.scan_rc }}
+          SCAN_OUT: ${{ steps.gates.outputs.scan_out }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          M='<!-- circles-shrek-review -->'
+          SO=0; [[ ${SIZE_RC:-1} == 0 || $SIZE_WAIVED == true ]] && SO=1
+          SC=0; [[ ${SCAN_RC:-1} == 0 ]] && SC=1
+          if [[ $SO -eq 1 && $SC -eq 1 ]]; then V=APPROVED; B=$'- CI size + invariant scan clean; Composer five-check still required.\n- Residual: intent/phase/alignment remain a manual @code-review.mdc pass.'
+          else V=FLAGGED; B=""; [[ $SO -ne 1 ]] && B+=$'- [BLOCKER] Diff exceeds 150 LOC — split or add `large-change-approved`.\n'
+            if [[ $SC -ne 1 ]]; then B+=$'- [BLOCKER] Invariant scan findings:\n'; while IFS= read -r x; do [[ $x == -* ]] && B+="$x"$'\n'; done <<<"$SCAN_OUT"; fi; fi
+          BODY="$M"$'\n'"## Shrek Review"$'\n\n'"**Verdict: $V**"$'\n\n'"$B"
+          ID=$(gh api repos/$REPO/issues/$PR/comments --paginate --jq ".[]|select(.body|contains(\"$M\"))|.id" | head -n1 || true)
+          [[ -n $ID ]] && gh api --method PATCH repos/$REPO/issues/comments/$ID -f body="$BODY" >/dev/null \
+            || gh api --method POST repos/$REPO/issues/$PR/comments -f body="$BODY" >/dev/null
+          echo "Sticky Verdict: $V"
+      - name: Fail when gates not satisfied
+        env:
+          SIZE_RC: ${{ steps.gates.outputs.size_rc }}
+          SIZE_WAIVED: ${{ steps.gates.outputs.waived }}
+          SCAN_RC: ${{ steps.gates.outputs.scan_rc }}
+        run: |
+          FAIL=0
+          [[ ${SIZE_RC:-1} != 0 && $SIZE_WAIVED != true ]] && FAIL=1
+          [[ ${SCAN_RC:-1} != 0 ]] && FAIL=1
+          exit $FAIL
