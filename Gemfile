@@ -63,7 +63,7 @@ gem "solid_queue", "~> 1.7"
 gem "mission_control-jobs"
 gem "devise", "~> 5.0"
 
-gem "mcp", "~> 1.12"
+gem "mcp", "~> 1.13"
 
 gem "rack-attack", "~> 6.8"
 
