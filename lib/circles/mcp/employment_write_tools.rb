@@ -113,7 +113,7 @@ module Circles
 
       LeadCreate = MCP::Tool.define(
         name: "employment.lead_create",
-        description: "Log an inbound employment lead (OutreachOpportunity). Defaults: stage=lead, source=manual.",
+        description: "Log an inbound employment lead (OutreachOpportunity). Defaults: stage=inbound_new, source=manual. Optional stage includes lead.",
         annotations: WRITE_ANNOTATIONS,
         input_schema: {
           properties: {
@@ -122,7 +122,7 @@ module Circles
             primary_contact_id: { type: "string" },
             stage: Circles::Mcp::Support.string_enum(
               Employment::OutreachOpportunity::STAGES,
-              description: "Default lead"
+              description: "Default inbound_new; lead is optional"
             ),
             source: Circles::Mcp::Support.string_enum(
               Employment::OutreachOpportunity::SOURCES,
@@ -166,7 +166,7 @@ module Circles
 
       OutreachOpportunityCreate = MCP::Tool.define(
         name: "employment.outreach_opportunity_create",
-        description: "Deprecated: use employment.lead_create instead. Log an inbound employment lead.",
+        description: "Deprecated: use employment.lead_create instead. Log an inbound employment lead. Defaults: stage=inbound_new.",
         annotations: WRITE_ANNOTATIONS,
         input_schema: {
           properties: {
@@ -175,7 +175,7 @@ module Circles
             primary_contact_id: { type: "string" },
             stage: Circles::Mcp::Support.string_enum(
               Employment::OutreachOpportunity::STAGES,
-              description: "Default lead"
+              description: "Default inbound_new; lead is optional"
             ),
             source: Circles::Mcp::Support.string_enum(
               Employment::OutreachOpportunity::SOURCES,

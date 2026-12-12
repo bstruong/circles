@@ -334,7 +334,7 @@ class Circles::Mcp::EmploymentWriteToolsTest < ActiveSupport::TestCase
       Circles::Mcp::EmploymentWriteTools::OutreachOpportunityCreate,
       company_name: "Corp", role_title: "FDE", primary_contact_id: contact["id"]
     )
-    assert_equal "lead", opp["stage"]
+    assert_equal "inbound_new", opp["stage"]
     assert_equal "manual", opp["source"]
 
     staged = call_json(

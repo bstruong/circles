@@ -8,8 +8,8 @@ class Employment::OutreachOpportunity < ApplicationRecord
   CLOSED = %w[closed_no_fit closed_ghosted closed_hired_elsewhere closed_accepted converted].freeze
   SOURCES = %w[email manual referral other].freeze
 
-  # AR default overrides DB column default (inbound_new) without a migration.
-  attribute :stage, :string, default: "lead"
+  # Keep AR aligned with the DB column default; `lead` remains an optional stage.
+  attribute :stage, :string, default: "inbound_new"
 
   belongs_to :primary_contact, class_name: "Employment::OutreachContact"
   has_many :touches, class_name: "Employment::OutreachTouch",

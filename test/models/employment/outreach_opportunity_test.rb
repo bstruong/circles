@@ -24,7 +24,7 @@ class Employment::OutreachOpportunityTest < ActiveSupport::TestCase
       company_name: "Acme", role_title: "Staff Platform Engineer",
       source: "email", primary_contact: @contact
     )
-    assert_equal "lead", o.stage
+    assert_equal "inbound_new", o.stage
     assert_not_nil o.last_touched_at
   end
 
@@ -34,6 +34,14 @@ class Employment::OutreachOpportunityTest < ActiveSupport::TestCase
     assert_includes stages, "converted"
     assert_operator stages.index("lead"), :<, stages.index("inbound_new")
     assert_includes Employment::OutreachOpportunity::CLOSED, "converted"
+  end
+
+  test "lead remains a valid optional stage" do
+    o = Employment::OutreachOpportunity.create!(
+      company_name: "OptLead", role_title: "SE", stage: "lead",
+      source: "manual", primary_contact: @contact
+    )
+    assert_equal "lead", o.stage
   end
 
   test "rejects bad stage source jd_url; open excludes closed and converted" do
