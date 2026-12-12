@@ -2,8 +2,9 @@ class Employment::OutreachTouch < ApplicationRecord
   self.table_name = "employment_outreach_touches"
 
   TYPES = %w[email_sent message_sent email_received call other].freeze
-  OUTBOUND_FOLLOW_UP_TYPES = %w[email_sent message_sent].freeze
   INBOUND_CLEAR_TYPES = %w[email_received].freeze
+  # All non-inbound touch types schedule the growing follow-up ladder.
+  OUTBOUND_FOLLOW_UP_TYPES = (TYPES - INBOUND_CLEAR_TYPES).freeze
 
   belongs_to :opportunity, class_name: "Employment::OutreachOpportunity",
     foreign_key: :outreach_opportunity_id, inverse_of: :touches

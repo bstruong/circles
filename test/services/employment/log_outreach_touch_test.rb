@@ -47,6 +47,30 @@ class Employment::LogOutreachTouchTest < ActiveSupport::TestCase
     end
   end
 
+  test "call and other outbound types also schedule follow-up" do
+    %w[call other].each do |touch_type|
+      opp = Employment::OutreachOpportunity.create!(
+        company_name: "Co-#{touch_type}", role_title: "SSE",
+        stage: "conversing", source: "manual", primary_contact: @contact
+      )
+      result = Employment::LogOutreachTouch.new.call(
+        opp, touch_type: touch_type, notes: "Outbound #{touch_type}"
+      )
+      assert result.ok?, result.error
+      reminder = opp.reminders.pending_or_snoozed.sole
+      assert_equal Employment::LogOutreachTouch::AUTO_TITLE, reminder.title
+    end
+  end
+
+  test "OUTBOUND_FOLLOW_UP_TYPES covers every non-inbound type" do
+    expected = %w[email_sent message_sent call other]
+    assert_equal expected, Employment::OutreachTouch::OUTBOUND_FOLLOW_UP_TYPES
+    assert_empty(
+      Employment::OutreachTouch::OUTBOUND_FOLLOW_UP_TYPES &
+        Employment::OutreachTouch::INBOUND_CLEAR_TYPES
+    )
+  end
+
   test "email_received completes auto follow-up reminder" do
     Employment::LogOutreachTouch.new.call(@opp, touch_type: "message_sent", notes: "Ping")
     reminder = @opp.reminders.pending_or_snoozed.sole
