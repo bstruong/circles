@@ -340,7 +340,8 @@ module Circles
         data = {
           id: app.id, company_name: app.company_name, role_title: app.role_title,
           status: app.status, ats_provider: app.ats_provider, applied_on: app.applied_on,
-          next_action: app.next_action, next_action_at: app.next_action_at
+          next_action: app.next_action, next_action_at: app.next_action_at,
+          outreach_opportunity_id: app.outreach_opportunity_id
         }
         return data unless detail
 

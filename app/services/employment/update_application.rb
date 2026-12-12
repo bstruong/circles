@@ -7,6 +7,7 @@ module Employment
     ALLOWED = %i[
       company_name role_title jd_url ats_provider status source
       applied_on next_action_at next_action location salary_note notes
+      outreach_opportunity_id
     ].freeze
 
     def call(application, attrs)

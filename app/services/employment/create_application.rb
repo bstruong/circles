@@ -12,7 +12,8 @@ module Employment
       app = Application.new(h.slice(
         :company_name, :role_title, :jd_url, :ats_provider, :status, :source,
         :applied_on, :next_action_at, :next_action,
-        :location, :salary_note, :notes, :ats_assist_id, :job_id
+        :location, :salary_note, :notes, :ats_assist_id, :job_id,
+        :outreach_opportunity_id
       ))
       app.resume_variant = resume_key
       app.cover_variant = cover_key

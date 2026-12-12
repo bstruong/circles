@@ -288,14 +288,26 @@ class Circles::Mcp::EmploymentWriteToolsTest < ActiveSupport::TestCase
       resume_variant: "swe", status: "saved", jd_url: "https://example.com/jobs/writeco"
     )
     assert_equal "WriteCo", created["company_name"]
+    assert_nil created["outreach_opportunity_id"]
     assert Employment::Application.exists?(created["id"])
+
+    contact = Employment::OutreachContact.create!(
+      full_name: "Write Link", email: "write-link@ex.example",
+      contact_kind: "recruiter", company_name: "WriteCo"
+    )
+    opp = Employment::OutreachOpportunity.create!(
+      company_name: "WriteCo", role_title: "SSE",
+      source: "manual", primary_contact: contact
+    )
 
     updated = call_json(
       Circles::Mcp::EmploymentWriteTools::ApplyLogUpdateStatus,
-      id: created["id"], status: "applied", next_action: "Follow up"
+      id: created["id"], status: "applied", next_action: "Follow up",
+      outreach_opportunity_id: opp.id
     )
     assert_equal "applied", updated["status"]
     assert_equal "Follow up", updated["next_action"]
+    assert_equal opp.id, updated["outreach_opportunity_id"]
   end
 
   test "apply_log_create validation error returns isError" do

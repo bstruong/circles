@@ -27,7 +27,8 @@ module Circles
             location: { type: "string" },
             salary_note: { type: "string" },
             notes: { type: "string" },
-            cover_variant: { type: "string" }
+            cover_variant: { type: "string" },
+            outreach_opportunity_id: { type: "string", description: "Optional link to OutreachOpportunity (canonical for outreach)" }
           },
           required: [ "company_name", "role_title", "ats_provider", "resume_variant", "jd_url" ]
         }
@@ -48,15 +49,19 @@ module Circles
             status: Circles::Mcp::Support.string_enum(Employment::Application::STATUSES),
             next_action: { type: "string" },
             next_action_at: { type: "string" },
-            notes: { type: "string" }
+            notes: { type: "string" },
+            outreach_opportunity_id: { type: "string", description: "Optional link to OutreachOpportunity" }
           },
           required: [ "id" ]
         }
-      ) do |id:, status: nil, next_action: nil, next_action_at: nil, notes: nil, server_context:|
+      ) do |id:, status: nil, next_action: nil, next_action_at: nil, notes: nil, outreach_opportunity_id: nil, server_context:|
         app, err = Circles::Mcp::Support.find_or_error(Employment::Application, id)
         next err if err
 
-        attrs = { status: status, next_action: next_action, next_action_at: next_action_at, notes: notes }.compact
+        attrs = {
+          status: status, next_action: next_action, next_action_at: next_action_at,
+          notes: notes, outreach_opportunity_id: outreach_opportunity_id
+        }.compact
         result = Employment::UpdateApplication.new.call(app, attrs)
         next Circles::Mcp::Support.json_error(result.error) unless result.ok?
 
@@ -374,7 +379,8 @@ module Circles
                   location: { type: "string" },
                   salary_note: { type: "string" },
                   notes: { type: "string" },
-                  cover_variant: { type: "string" }
+                  cover_variant: { type: "string" },
+                  outreach_opportunity_id: { type: "string" }
                 },
                 required: [ "company_name", "role_title", "ats_provider", "resume_variant", "jd_url" ]
               }

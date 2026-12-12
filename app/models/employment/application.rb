@@ -10,6 +10,7 @@ class Employment::Application < ApplicationRecord
 
   belongs_to :ats_assist, class_name: "Employment::AtsAssist", optional: true
   belongs_to :job, class_name: "Employment::Job", optional: true
+  belongs_to :outreach_opportunity, class_name: "Employment::OutreachOpportunity", optional: true
   belongs_to :resume_document, class_name: "Employment::Document"
   belongs_to :cover_document, class_name: "Employment::Document", optional: true
 
