@@ -17,9 +17,20 @@ class Employment::CreateOutreachOpportunityTest < ActiveSupport::TestCase
       primary_contact_id: @contact.id
     )
     assert result.ok?, result.error
-    assert_equal "lead", result.opportunity.stage
+    assert_equal "inbound_new", result.opportunity.stage
     assert_equal "manual", result.opportunity.source
     assert_equal @contact.id, result.opportunity.primary_contact_id
+  end
+
+  test "explicit lead stage is accepted" do
+    result = Employment::CreateOutreachOpportunity.new.call(
+      company_name: "Acme",
+      role_title: "Staff Platform Engineer",
+      primary_contact_id: @contact.id,
+      stage: "lead"
+    )
+    assert result.ok?, result.error
+    assert_equal "lead", result.opportunity.stage
   end
 
   test "blank company and role fail with field errors" do

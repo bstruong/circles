@@ -11,8 +11,8 @@ module Employment
         :location, :salary_note, :jd_url, :notes
       ))
       opp.source = opp.source.presence || "manual"
-      # Use attrs (not model) so DB/schema default inbound_new cannot win when omitted.
-      opp.stage = h[:stage].presence || "lead"
+      # Explicit default: optional `lead` stays in STAGES; create default is inbound_new.
+      opp.stage = h[:stage].presence || "inbound_new"
       return Result.new(ok?: true, opportunity: opp, error: nil) if opp.save
 
       Result.new(ok?: false, opportunity: opp, error: opp.errors.full_messages.to_sentence)
