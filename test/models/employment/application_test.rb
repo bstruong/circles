@@ -46,6 +46,15 @@ class Employment::ApplicationTest < ActiveSupport::TestCase
     assert_includes app.errors[:jd_url], "must be http(s)"
   end
 
+  test "outreach_opportunity is optional" do
+    app = Employment::Application.new(
+      company_name: "Acme", role_title: "SE", ats_provider: "other",
+      jd_url: uniq_url("opt-link"), resume_document: @resume
+    )
+    assert app.valid?
+    assert_nil app.outreach_opportunity_id
+  end
+
   test "blank ats_provider from select is invalid" do
     app = Employment::Application.new(
       company_name: "Splash",

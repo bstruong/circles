@@ -61,6 +61,27 @@ class Employment::CreateApplicationTest < ActiveSupport::TestCase
     assert_equal due, result.application.next_action_at.change(usec: 0)
   end
 
+  test "links optional outreach_opportunity_id" do
+    contact = Employment::OutreachContact.create!(
+      full_name: "Link Contact", email: "link-app@ex.example",
+      contact_kind: "recruiter", company_name: "LinkCo"
+    )
+    opp = Employment::OutreachOpportunity.create!(
+      company_name: "LinkCo", role_title: "SSE",
+      source: "manual", primary_contact: contact
+    )
+    result = Employment::CreateApplication.new.call(
+      company_name: "LinkCo",
+      role_title: "SSE",
+      ats_provider: "other",
+      resume_variant: "swe",
+      jd_url: "https://example.com/jobs/link-opp",
+      outreach_opportunity_id: opp.id
+    )
+    assert result.ok?, result.error
+    assert_equal opp.id, result.application.outreach_opportunity_id
+  end
+
   test "sets applied_on when status is applied" do
     result = Employment::CreateApplication.new.call(
       company_name: "Linq",
