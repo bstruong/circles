@@ -105,6 +105,30 @@ module Circles
         end
       end
 
+      def summarize(scope, group_by_day_field:)
+        field = group_by_day_field.presence || "applied_on"
+        return [ nil, Support.json_error("Invalid group_by_day_field: #{field}") ] unless %w[applied_on created_at].include?(field)
+
+        by_day_raw = if field == "created_at"
+          scope.group(Arel.sql("((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Los_Angeles')::date")).count
+        else
+          scope.group(:applied_on).count
+        end
+        by_day = by_day_raw.map { |day, count| { "day" => day&.to_s, "count" => count } }
+          .sort_by { |row| row["day"] || "" }
+        [
+          {
+            total: scope.count,
+            by_status: scope.group(:status).count,
+            by_day: by_day,
+            by_source: scope.group(Arel.sql("COALESCE(source, '')")).count,
+            by_ats_provider: scope.group(Arel.sql("COALESCE(ats_provider, '')")).count,
+            group_by_day_field: field
+          },
+          nil
+        ]
+      end
+
       def encode_cursor(sort_by:, sort_dir:, sort_value:, id:)
         Base64.urlsafe_encode64(JSON.generate(s: sort_by, d: sort_dir, v: sort_value, i: id), padding: false)
       end

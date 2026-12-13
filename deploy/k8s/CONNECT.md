@@ -91,6 +91,7 @@ curl -fsS -H "Authorization: Bearer $MCP_BEARER_TOKEN" "$MCP_BASE/mcp/health"
 ### 6. Functional smoke
 
 - [ ] `employment.apply_log_list` OK
+- [ ] `employment.apply_log_summary` OK (e.g. created_after/before today)
 - [ ] One write on throwaway row; UI reflects it
 - [ ] No `delete_*` tools
 
@@ -107,11 +108,11 @@ curl -fsS -H "Authorization: Bearer $MCP_BEARER_TOKEN" "$MCP_BASE/mcp/health"
 
 | Group | Tables | Read tools | Write tools |
 |-------|--------|------------|-------------|
-| **Apply log** | `Employment::Application` | `apply_log_list`/`get` | `apply_log_create`, `apply_log_create_batch`, `apply_log_update_status` |
+| **Apply log** | `Employment::Application` | `apply_log_list`/`get`/`summary` | `apply_log_create`, `apply_log_create_batch`, `apply_log_update_status` |
 | **Outreach / leads** | `OutreachContact / Opportunity / Reminder / Touch` | `outreach_contacts_list`/`get`, `lead_list`/`get` (`outreach_opportunities_*` deprecated), `outreach_reminders_due` | `outreach_contact_create`/`update`, `lead_create`/`lead_set_stage` (`outreach_opportunity_*` deprecated), `outreach_touch_log`, `outreach_reminder_create`/`snooze`/`complete` |
 | **Board jobs** | `Employment::Job` | `board_jobs_list`/`get` (`pipeline_*` deprecated) | `board_jobs_update_status` (`pipeline_update_status` deprecated) |
 
-**Read:** `apply_log_list/get`, `outreach_contacts_list/get`,
+**Read:** `apply_log_list/get/summary`, `outreach_contacts_list/get`,
 `lead_list/get`, `outreach_reminders_due`,
 `board_jobs_list/get`
 

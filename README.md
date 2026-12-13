@@ -100,7 +100,7 @@ registered until a later cut.
 
 | Group | Tables | Primary tools | Deprecated aliases |
 |-------|--------|---------------|--------------------|
-| **Apply log** | `Employment::Application` | `apply_log_list` / `get` / `create` / `update_status` / `create_batch` / `update_status_batch` | — |
+| **Apply log** | `Employment::Application` | `apply_log_list` / `get` / `summary` / `create` / `update_status` / `create_batch` / `update_status_batch` | — |
 | **Leads / outreach** | `OutreachContact` / `OutreachOpportunity` (lead) / `Reminder` / `Touch` | `outreach_contacts_list` / `outreach_contact_get` / `create` / `update`; `lead_list` / `lead_get` / `lead_create` / `lead_set_stage`; `outreach_touch_log`; `outreach_reminders_due` / `reminder_create` / `snooze` / `complete` | `outreach_opportunities_list` → `lead_list`; `outreach_opportunity_get` → `lead_get`; `outreach_opportunity_create` → `lead_create`; `outreach_opportunity_set_stage` → `lead_set_stage` |
 | **Commitments** | `Employment::Commitment` (+ nudge via `reminders.source_commitment_id`) | `commitment_create` / `commitment_complete` / `commitment_get` / `commitments_list` / `commitments_overdue` | — |
 | **Board jobs** | `Employment::Job` (discover/triage; not apply log, not CRM) | `board_jobs_list` / `board_jobs_get` / `board_jobs_update_status` | `pipeline_list` / `pipeline_get` / `pipeline_update_status` |

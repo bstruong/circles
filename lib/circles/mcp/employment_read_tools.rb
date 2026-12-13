@@ -72,6 +72,38 @@ module Circles
         Circles::Mcp::Support.json_ok(Circles::Mcp::EmploymentReadTools.application_json(app, detail: true))
       end
 
+      APPLY_LOG_SUMMARY_ARGS = %i[
+        status q applied_after applied_before created_after created_before group_by_day_field
+      ].freeze
+
+      ApplyLogSummary = MCP::Tool.define(
+        name: "employment.apply_log_summary",
+        description: "Count Apply log rows (total, by_status, by_day, by_source, by_ats_provider). Same filters as list minus paging/sort. Date-only created_* use America/Los_Angeles.",
+        annotations: READ_ANNOTATIONS,
+        input_schema: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            status: Circles::Mcp::Support.string_enum(Employment::Application::STATUSES),
+            q: { type: "string", description: "Substring match on company_name or role_title" },
+            applied_after: { type: "string", description: "Inclusive applied_on >= YYYY-MM-DD" },
+            applied_before: { type: "string", description: "Inclusive applied_on <= YYYY-MM-DD" },
+            created_after: { type: "string", description: "created_at lower bound (YYYY-MM-DD Pacific or ISO-8601)" },
+            created_before: { type: "string", description: "created_at upper bound (YYYY-MM-DD Pacific or ISO-8601)" },
+            group_by_day_field: Circles::Mcp::Support.string_enum(%w[applied_on created_at], description: "Default applied_on")
+          }
+        }
+      ) do |server_context:, **args|
+        err = Circles::Mcp::Support.reject_unknown_args(args, APPLY_LOG_SUMMARY_ARGS)
+        next err if err
+
+        scope, err = Circles::Mcp::ApplyLogQuery.filtered_scope(args)
+        next err if err
+        payload, err = Circles::Mcp::ApplyLogQuery.summarize(scope, group_by_day_field: args[:group_by_day_field])
+        next err if err
+        Circles::Mcp::Support.json_ok(payload)
+      end
+
       OutreachContactsList = MCP::Tool.define(
         name: "employment.outreach_contacts_list",
         description: "List outreach contacts (filter by kind / name-email-company substring).",
@@ -352,7 +384,7 @@ module Circles
       end
 
       ALL = [
-        ApplyLogList, ApplyLogGet,
+        ApplyLogList, ApplyLogGet, ApplyLogSummary,
         OutreachContactsList, OutreachContactGet,
         LeadList, LeadGet, OutreachOpportunitiesList, OutreachOpportunityGet, OutreachRemindersDue,
         CommitmentsList, CommitmentGet, CommitmentsOverdue,
