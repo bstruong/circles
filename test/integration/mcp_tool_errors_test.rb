@@ -14,12 +14,13 @@ class McpToolErrorsTest < ActionDispatch::IntegrationTest
     @previous_token ? ENV["MCP_BEARER_TOKEN"] = @previous_token : ENV.delete("MCP_BEARER_TOKEN")
   end
 
-  test "tools/list stays at 39 employment tools without bare aliases" do
+  test "tools/list stays at 40 employment tools without bare aliases" do
     post_mcp(initialize_payload)
     post_mcp({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} })
     names = JSON.parse(response.body).dig("result", "tools").map { |t| t["name"] }
     employment = names.select { |n| n.start_with?("employment.") }
-    assert_equal 39, employment.size
+    assert_equal 40, employment.size
+    assert_includes employment, "employment.apply_log_summary"
 
     refute_includes employment, "apply_log_list"
   end

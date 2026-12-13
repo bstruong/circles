@@ -19,7 +19,7 @@ class McpAllowedHostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "tools/list with MagicDNS Host and valid Bearer returns 39 employment tools" do
+  test "tools/list with MagicDNS Host and valid Bearer returns 40 employment tools" do
     post_mcp(initialize_payload, host: MAGIC_DNS_HOST)
     assert_response :success
 
@@ -31,7 +31,7 @@ class McpAllowedHostsTest < ActionDispatch::IntegrationTest
     assert_kind_of Array, tools
     names = tools.map { |t| t["name"] }
     employment = names.select { |n| n.start_with?("employment.") }
-    assert_equal 39, employment.size, "expected 39 employment.* tools, got #{employment.size}: #{employment}"
+    assert_equal 40, employment.size, "expected 40 employment.* tools, got #{employment.size}: #{employment}"
     assert_includes employment, "employment.outreach_reminder_create"
     assert_includes employment, "employment.apply_log_create_batch"
     assert_includes employment, "employment.apply_log_update_status_batch"

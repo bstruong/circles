@@ -36,7 +36,7 @@ class Circles::Mcp::EmploymentReadToolsTest < ActiveSupport::TestCase
   test "tools catalog includes all employment read names" do
     names = Circles::Mcp.tools.map(&:name_value)
     %w[
-      employment.apply_log_list employment.apply_log_get
+      employment.apply_log_list employment.apply_log_get employment.apply_log_summary
       employment.outreach_contacts_list employment.outreach_contact_get
       employment.lead_list employment.lead_get
       employment.outreach_opportunities_list employment.outreach_opportunity_get
@@ -117,6 +117,26 @@ class Circles::Mcp::EmploymentReadToolsTest < ActiveSupport::TestCase
         created_after: "2026-12-13", created_before: "2026-12-13", q: "TodayCo"
       )
       assert_equal [ today.id ], body["applications"].map { |r| r["id"] }
+    end
+  end
+
+  test "apply_log_summary totals by status day source and ats" do
+    travel_to Time.find_zone!("America/Los_Angeles").local(2026, 12, 13, 10, 0, 0) do
+      Employment::Application.create!(
+        company_name: "SumCo", role_title: "E", status: "applied", ats_provider: "ashby",
+        resume_document: @resume, jd_url: "https://example.com/jobs/sum-co",
+        source: "manual", applied_on: Date.new(2026, 12, 13)
+      )
+      body = call_json(
+        Circles::Mcp::EmploymentReadTools::ApplyLogSummary,
+        created_after: "2026-12-13", created_before: "2026-12-13", q: "SumCo"
+      )
+      assert_equal 1, body["total"]
+      assert_equal 1, body["by_status"]["applied"]
+      assert_equal 1, body["by_source"]["manual"]
+      assert_equal 1, body["by_ats_provider"]["ashby"]
+      assert_equal "applied_on", body["group_by_day_field"]
+      assert body["by_day"].any? { |row| row["day"] == "2026-12-13" && row["count"] == 1 }
     end
   end
 
