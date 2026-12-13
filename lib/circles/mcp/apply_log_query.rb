@@ -7,8 +7,16 @@ module Circles
     # Filter + keyset paging for employment.apply_log_list.
     module ApplyLogQuery
       LIST_MAX = 100
-      SORTS = %w[updated_at created_at applied_on company_name].freeze
+      SORTS = %w[updated_at created_at company_name].freeze
       PACIFIC = "America/Los_Angeles"
+      KEYSET = {
+        [ "updated_at", "desc" ] => [ "(updated_at, id) < (?, ?)", { updated_at: :desc, id: :desc } ],
+        [ "updated_at", "asc" ] => [ "(updated_at, id) > (?, ?)", { updated_at: :asc, id: :asc } ],
+        [ "created_at", "desc" ] => [ "(created_at, id) < (?, ?)", { created_at: :desc, id: :desc } ],
+        [ "created_at", "asc" ] => [ "(created_at, id) > (?, ?)", { created_at: :asc, id: :asc } ],
+        [ "company_name", "desc" ] => [ "(company_name, id) < (?, ?)", { company_name: :desc, id: :desc } ],
+        [ "company_name", "asc" ] => [ "(company_name, id) > (?, ?)", { company_name: :asc, id: :asc } ]
+      }.freeze
 
       module_function
 
@@ -72,14 +80,12 @@ module Circles
       end
 
       def page(scope, cursor:, sort_by:, sort_dir:, limit:)
-        expr = sort_by == "applied_on" ? "COALESCE(applied_on, DATE '0001-01-01')" : sort_by
-        dir_sql = sort_dir == "asc" ? "ASC" : "DESC"
-        op = sort_dir == "asc" ? ">" : "<"
-        scope = scope.order(Arel.sql("#{expr} #{dir_sql}, id #{dir_sql}"))
+        clause, order_hash = KEYSET.fetch([ sort_by, sort_dir ])
+        scope = scope.order(order_hash)
         if cursor.present?
           data, err = decode_cursor(cursor, sort_by: sort_by, sort_dir: sort_dir)
           return [ nil, nil, err ] if err
-          scope = scope.where("(#{expr}, id) #{op} (?, ?)", data[:v], data[:i])
+          scope = scope.where(clause, data[:v], data[:i])
         end
         lim = Support.clamp_limit(limit, max: LIST_MAX)
         rows = scope.limit(lim + 1).to_a
@@ -94,7 +100,6 @@ module Circles
 
       def cursor_value(row, sort_by)
         case sort_by
-        when "applied_on" then (row.applied_on || Date.new(1, 1, 1)).iso8601
         when "company_name" then row.company_name
         else row.public_send(sort_by).utc.iso8601(6)
         end
@@ -111,11 +116,7 @@ module Circles
         s = data[:s] || "updated_at"
         d = data[:d] || "desc"
         return [ nil, Support.json_error("Invalid cursor for current sort") ] if s != sort_by || d != sort_dir || data[:v].nil? || data[:i].blank?
-        v = case sort_by
-        when "applied_on" then Date.iso8601(data[:v].to_s)
-        when "company_name" then data[:v].to_s
-        else Time.iso8601(data[:v].to_s)
-        end
+        v = sort_by == "company_name" ? data[:v].to_s : Time.iso8601(data[:v].to_s)
         [ { v: v, i: data[:i] }, nil ]
       rescue ArgumentError, JSON::ParserError
         [ nil, Support.json_error("Invalid cursor") ]
