@@ -11,11 +11,14 @@ module Circles
         open_world_hint: false
       }.freeze
 
-      APPLY_LOG_LIST_ARGS = %i[status limit q cursor].freeze
+      APPLY_LOG_LIST_ARGS = %i[
+        status limit q cursor sort_by sort_dir
+        applied_after applied_before created_after created_before
+      ].freeze
 
       ApplyLogList = MCP::Tool.define(
         name: "employment.apply_log_list",
-        description: "List Apply log rows (status / q filters). Keyset cursor paging via cursor/next_cursor (no page/offset). Sorted updated_at DESC.",
+        description: "List Apply log rows. Keyset cursor/next_cursor (no page/offset). Date-only created_* use America/Los_Angeles day bounds.",
         annotations: READ_ANNOTATIONS,
         input_schema: {
           type: "object",
@@ -24,26 +27,33 @@ module Circles
             status: Circles::Mcp::Support.string_enum(Employment::Application::STATUSES, description: "Application status filter"),
             limit: { type: "integer", description: "Max rows (default 25, max 100)" },
             q: { type: "string", description: "Substring match on company_name or role_title" },
-            cursor: { type: "string", description: "Opaque next_cursor from a prior page" }
+            cursor: { type: "string", description: "Opaque next_cursor from a prior page" },
+            sort_by: Circles::Mcp::Support.string_enum(Circles::Mcp::ApplyLogQuery::SORTS, description: "Default updated_at"),
+            sort_dir: Circles::Mcp::Support.string_enum(%w[asc desc], description: "Default desc"),
+            applied_after: { type: "string", description: "Inclusive applied_on >= YYYY-MM-DD" },
+            applied_before: { type: "string", description: "Inclusive applied_on <= YYYY-MM-DD" },
+            created_after: { type: "string", description: "created_at lower bound (YYYY-MM-DD Pacific or ISO-8601)" },
+            created_before: { type: "string", description: "created_at upper bound (YYYY-MM-DD Pacific or ISO-8601)" }
           }
         }
       ) do |server_context:, **args|
         err = Circles::Mcp::Support.reject_unknown_args(args, APPLY_LOG_LIST_ARGS)
         next err if err
 
-        scope = Employment::Application.all
-        scope = scope.where(status: args[:status]) if args[:status].present?
-        scope = Circles::Mcp::Support.like_q(scope, args[:q], "company_name", "role_title")
+        sort_by, sort_dir, err = Circles::Mcp::ApplyLogQuery.normalize_sort(args[:sort_by], args[:sort_dir])
+        next err if err
+        scope, err = Circles::Mcp::ApplyLogQuery.filtered_scope(args)
+        next err if err
         rows, next_cursor, err = Circles::Mcp::ApplyLogQuery.page(
-          scope.includes(:resume_document), cursor: args[:cursor], limit: args[:limit]
+          scope.includes(:resume_document),
+          cursor: args[:cursor], sort_by: sort_by, sort_dir: sort_dir, limit: args[:limit]
         )
         next err if err
 
         lim = Circles::Mcp::Support.clamp_limit(args[:limit], max: Circles::Mcp::ApplyLogQuery::LIST_MAX)
         Circles::Mcp::Support.json_ok(
           applications: rows.map { |a| Circles::Mcp::EmploymentReadTools.application_json(a) },
-          next_cursor: next_cursor,
-          limit: lim
+          next_cursor: next_cursor, limit: lim, sort_by: sort_by, sort_dir: sort_dir
         )
       end
 

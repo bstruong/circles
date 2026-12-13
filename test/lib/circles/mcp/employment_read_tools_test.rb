@@ -98,11 +98,26 @@ class Circles::Mcp::EmploymentReadToolsTest < ActiveSupport::TestCase
     first = call_json(Circles::Mcp::EmploymentReadTools::ApplyLogList, q: "PageCo", limit: 2)
     assert_equal 2, first["applications"].size
     assert first["next_cursor"].present?
-    assert_equal 2, first["limit"]
+    assert_equal "updated_at", first["sort_by"]
     second = call_json(Circles::Mcp::EmploymentReadTools::ApplyLogList, q: "PageCo", limit: 2, cursor: first["next_cursor"])
     assert_equal 1, second["applications"].size
     ids = first["applications"].map { |r| r["id"] } + second["applications"].map { |r| r["id"] }
     assert_equal 3, ids.uniq.size
+  end
+
+  test "apply_log_list date filters use Pacific day bounds for created_*" do
+    travel_to Time.find_zone!("America/Los_Angeles").local(2026, 12, 13, 10, 0, 0) do
+      today = Employment::Application.create!(
+        company_name: "TodayCo", role_title: "E", status: "applied", ats_provider: "other",
+        resume_document: @resume, jd_url: "https://example.com/jobs/today-co",
+        applied_on: Date.new(2026, 12, 13)
+      )
+      body = call_json(
+        Circles::Mcp::EmploymentReadTools::ApplyLogList,
+        created_after: "2026-12-13", created_before: "2026-12-13", q: "TodayCo"
+      )
+      assert_equal [ today.id ], body["applications"].map { |r| r["id"] }
+    end
   end
 
   test "apply_log_list unknown args are isError not Internal error" do
