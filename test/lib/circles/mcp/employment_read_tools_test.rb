@@ -80,6 +80,25 @@ class Circles::Mcp::EmploymentReadToolsTest < ActiveSupport::TestCase
     body = call_json(Circles::Mcp::EmploymentReadTools::ApplyLogList, status: "applied", q: "Acme")
     assert_equal 1, body["applications"].size
     assert_equal @app.id, body["applications"].first["id"]
+    assert_nil body["next_cursor"]
+  end
+
+  test "apply_log_list keyset pages via next_cursor" do
+    3.times do |i|
+      Employment::Application.create!(
+        company_name: "PageCo#{i}", role_title: "E", status: "saved", ats_provider: "other",
+        resume_document: @resume, jd_url: "https://example.com/jobs/page-#{i}",
+        updated_at: (3 - i).hours.ago
+      )
+    end
+    first = call_json(Circles::Mcp::EmploymentReadTools::ApplyLogList, q: "PageCo", limit: 2)
+    assert_equal 2, first["applications"].size
+    assert first["next_cursor"].present?
+    assert_equal 2, first["limit"]
+    second = call_json(Circles::Mcp::EmploymentReadTools::ApplyLogList, q: "PageCo", limit: 2, cursor: first["next_cursor"])
+    assert_equal 1, second["applications"].size
+    ids = first["applications"].map { |r| r["id"] } + second["applications"].map { |r| r["id"] }
+    assert_equal 3, ids.uniq.size
   end
 
   test "apply_log_list unknown args are isError not Internal error" do

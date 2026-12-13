@@ -8,10 +8,10 @@ module Circles
 
       module_function
 
-      def clamp_limit(limit)
+      def clamp_limit(limit, max: MAX_LIMIT)
         n = Integer(limit, exception: false) || DEFAULT_LIMIT
         n = DEFAULT_LIMIT if n <= 0
-        [ n, MAX_LIMIT ].min
+        [ n, max ].min
       end
 
       def json_ok(payload)
