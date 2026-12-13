@@ -14,11 +14,12 @@ module Circles
       APPLY_LOG_LIST_ARGS = %i[
         status limit q cursor sort_by sort_dir
         applied_after applied_before created_after created_before
+        source ats_provider resume_variant jd_url
       ].freeze
 
       ApplyLogList = MCP::Tool.define(
         name: "employment.apply_log_list",
-        description: "List Apply log rows. Keyset cursor/next_cursor (no page/offset). Date-only created_* use America/Los_Angeles day bounds.",
+        description: "List Apply log rows. Keyset cursor/next_cursor (no page/offset). Exact filters: source, ats_provider, resume_variant (catalog_key), jd_url. Date-only created_* use America/Los_Angeles day bounds.",
         annotations: READ_ANNOTATIONS,
         input_schema: {
           type: "object",
@@ -33,7 +34,11 @@ module Circles
             applied_after: { type: "string", description: "Inclusive applied_on >= YYYY-MM-DD" },
             applied_before: { type: "string", description: "Inclusive applied_on <= YYYY-MM-DD" },
             created_after: { type: "string", description: "created_at lower bound (YYYY-MM-DD Pacific or ISO-8601)" },
-            created_before: { type: "string", description: "created_at upper bound (YYYY-MM-DD Pacific or ISO-8601)" }
+            created_before: { type: "string", description: "created_at upper bound (YYYY-MM-DD Pacific or ISO-8601)" },
+            source: { type: "string", description: "Exact match on source" },
+            ats_provider: Circles::Mcp::Support.string_enum(Employment::Application::PROVIDERS, description: "Exact match on ats_provider"),
+            resume_variant: { type: "string", description: "Exact match on resume document catalog_key" },
+            jd_url: { type: "string", description: "Exact match on jd_url (dedupe)" }
           }
         }
       ) do |server_context:, **args|
@@ -74,6 +79,7 @@ module Circles
 
       APPLY_LOG_SUMMARY_ARGS = %i[
         status q applied_after applied_before created_after created_before group_by_day_field
+        source ats_provider resume_variant jd_url
       ].freeze
 
       ApplyLogSummary = MCP::Tool.define(
@@ -90,7 +96,11 @@ module Circles
             applied_before: { type: "string", description: "Inclusive applied_on <= YYYY-MM-DD" },
             created_after: { type: "string", description: "created_at lower bound (YYYY-MM-DD Pacific or ISO-8601)" },
             created_before: { type: "string", description: "created_at upper bound (YYYY-MM-DD Pacific or ISO-8601)" },
-            group_by_day_field: Circles::Mcp::Support.string_enum(%w[applied_on created_at], description: "Default applied_on")
+            group_by_day_field: Circles::Mcp::Support.string_enum(%w[applied_on created_at], description: "Default applied_on"),
+            source: { type: "string", description: "Exact match on source" },
+            ats_provider: Circles::Mcp::Support.string_enum(Employment::Application::PROVIDERS, description: "Exact match on ats_provider"),
+            resume_variant: { type: "string", description: "Exact match on resume document catalog_key" },
+            jd_url: { type: "string", description: "Exact match on jd_url" }
           }
         }
       ) do |server_context:, **args|
