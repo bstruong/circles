@@ -79,7 +79,11 @@ class Circles::Mcp::EmploymentReadToolsTest < ActiveSupport::TestCase
   test "apply_log_list filters by q and status" do
     body = call_json(Circles::Mcp::EmploymentReadTools::ApplyLogList, status: "applied", q: "Acme")
     assert_equal 1, body["applications"].size
-    assert_equal @app.id, body["applications"].first["id"]
+    row = body["applications"].first
+    assert_equal @app.id, row["id"]
+    assert_equal @app.jd_url, row["jd_url"]
+    assert_nil row["source"]
+    assert_nil row["resume_variant"]
     assert_nil body["next_cursor"]
   end
 

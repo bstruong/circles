@@ -34,7 +34,9 @@ module Circles
         scope = Employment::Application.all
         scope = scope.where(status: args[:status]) if args[:status].present?
         scope = Circles::Mcp::Support.like_q(scope, args[:q], "company_name", "role_title")
-        rows, next_cursor, err = Circles::Mcp::ApplyLogQuery.page(scope, cursor: args[:cursor], limit: args[:limit])
+        rows, next_cursor, err = Circles::Mcp::ApplyLogQuery.page(
+          scope.includes(:resume_document), cursor: args[:cursor], limit: args[:limit]
+        )
         next err if err
 
         lim = Circles::Mcp::Support.clamp_limit(args[:limit], max: Circles::Mcp::ApplyLogQuery::LIST_MAX)
@@ -355,13 +357,15 @@ module Circles
         data = {
           id: app.id, company_name: app.company_name, role_title: app.role_title,
           status: app.status, ats_provider: app.ats_provider, applied_on: app.applied_on,
+          jd_url: app.jd_url, source: app.source,
+          resume_variant: app.resume_document&.catalog_key,
           next_action: app.next_action, next_action_at: app.next_action_at,
           outreach_opportunity_id: app.outreach_opportunity_id
         }
         return data unless detail
 
         data.merge(
-          jd_url: app.jd_url, source: app.source, location: app.location,
+          location: app.location,
           salary_note: app.salary_note, notes: app.notes, last_touched_at: app.last_touched_at,
           resume_document_id: app.resume_document_id, cover_document_id: app.cover_document_id
         )
