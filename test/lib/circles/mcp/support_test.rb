@@ -16,4 +16,17 @@ class Circles::Mcp::SupportTest < ActiveSupport::TestCase
     assert_nil Circles::Mcp::Support.suggest_employment_tool("")
     assert_nil Circles::Mcp::Support.suggest_employment_tool(nil)
   end
+
+  test "reject_unknown_args returns nil when keys are allowed" do
+    assert_nil Circles::Mcp::Support.reject_unknown_args({ status: "applied", q: "x" }, %i[status limit q])
+    assert_nil Circles::Mcp::Support.reject_unknown_args({}, %i[status limit q])
+  end
+
+  test "reject_unknown_args lists unknown keys and supported set" do
+    err = Circles::Mcp::Support.reject_unknown_args({ page: 1, offset: 0, q: "x" }, %i[status limit q])
+    assert err.error?
+    text = err.content.first[:text] || err.content.first["text"]
+    assert_match(/Unknown argument\(s\): offset, page/, text)
+    assert_match(/Supported: limit, q, status/, text)
+  end
 end

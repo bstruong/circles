@@ -82,6 +82,24 @@ class Circles::Mcp::EmploymentReadToolsTest < ActiveSupport::TestCase
     assert_equal @app.id, body["applications"].first["id"]
   end
 
+  test "apply_log_list unknown args are isError not Internal error" do
+    %i[page offset company_name query].each do |bad|
+      resp = Circles::Mcp::EmploymentReadTools::ApplyLogList.call(
+        bad => 1, server_context: {}
+      )
+      assert resp.error?, "expected isError for #{bad}"
+      text = resp.content.first[:text] || resp.content.first["text"]
+      assert_match(/Unknown argument/, text)
+      assert_match(/\b#{bad}\b/, text)
+      refute_match(/Internal error/i, text)
+    end
+  end
+
+  test "apply_log_list schema rejects additional properties" do
+    schema = Circles::Mcp::EmploymentReadTools::ApplyLogList.input_schema.to_h
+    assert_equal false, schema[:additionalProperties] || schema["additionalProperties"]
+  end
+
   test "apply_log_get returns detail and not-found error" do
     body = call_json(Circles::Mcp::EmploymentReadTools::ApplyLogGet, id: @app.id)
     assert_equal "Acme Labs", body["company_name"]

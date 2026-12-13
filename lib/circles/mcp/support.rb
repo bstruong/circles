@@ -73,6 +73,19 @@ module Circles
         candidate = "employment.#{name}"
         names.include?(candidate) ? candidate : nil
       end
+
+      # Returns an isError Tool::Response when +args+ contains keys outside +allowed+;
+      # otherwise nil. Prevents Ruby unknown-keyword ArgumentError → MCP Internal error.
+      def reject_unknown_args(args, allowed)
+        allowed_syms = allowed.map(&:to_sym)
+        unknown = (args.keys.map(&:to_sym) - allowed_syms).uniq.sort
+        return nil if unknown.empty?
+
+        json_error(
+          "Unknown argument(s): #{unknown.join(', ')}. " \
+          "Supported: #{allowed_syms.map(&:to_s).sort.join(', ')}"
+        )
+      end
     end
   end
 end

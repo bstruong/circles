@@ -55,6 +55,21 @@ class McpToolErrorsTest < ActionDispatch::IntegrationTest
     assert_match(/resume_variant/, text)
   end
 
+  test "apply_log_list unknown args return isError not Internal error" do
+    post_mcp(initialize_payload)
+    post_mcp(jsonrpc: "2.0", id: 6, method: "tools/call",
+             params: { name: "employment.apply_log_list", arguments: { page: 1, offset: 0 } })
+    body = JSON.parse(response.body)
+    refute body["error"], "expected tools/call result, not JSON-RPC Internal error"
+    result = body["result"]
+    assert result["isError"]
+    text = result.dig("content", 0, "text").to_s
+    assert_match(/Unknown argument/, text)
+    assert_match(/\bpage\b/, text)
+    assert_match(/\boffset\b/, text)
+    refute_match(/Internal error/i, text)
+  end
+
   private
 
   def post_mcp(payload)
