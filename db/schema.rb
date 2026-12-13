@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_230837) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_002000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -140,12 +140,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_230837) do
     t.uuid "outreach_opportunity_id"
     t.index ["applied_on"], name: "index_employment_applications_on_applied_on"
     t.index ["ats_assist_id"], name: "index_employment_applications_on_ats_assist_id", unique: true, where: "(ats_assist_id IS NOT NULL)"
+    t.index ["ats_provider"], name: "index_employment_applications_on_ats_provider"
     t.index ["cover_document_id"], name: "index_employment_applications_on_cover_document_id"
     t.index ["created_at"], name: "index_employment_applications_on_created_at"
     t.index ["jd_url"], name: "index_employment_applications_on_jd_url", unique: true
     t.index ["job_id"], name: "index_employment_applications_on_job_id"
     t.index ["outreach_opportunity_id"], name: "index_employment_applications_on_outreach_opportunity_id"
     t.index ["resume_document_id"], name: "index_employment_applications_on_resume_document_id"
+    t.index ["source"], name: "index_employment_applications_on_source"
     t.index ["status"], name: "index_employment_applications_on_status"
     t.index ["updated_at"], name: "index_employment_applications_on_updated_at"
   end

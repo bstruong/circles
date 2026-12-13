@@ -23,6 +23,13 @@ module Circles
       def filtered_scope(args)
         scope = Employment::Application.all
         scope = scope.where(status: args[:status]) if args[:status].present?
+        scope = scope.where(source: args[:source]) if args[:source].present?
+        scope = scope.where(ats_provider: args[:ats_provider]) if args[:ats_provider].present?
+        scope = scope.where(jd_url: args[:jd_url]) if args[:jd_url].present?
+        if args[:resume_variant].present?
+          scope = scope.joins(:resume_document)
+            .where(employment_documents: { catalog_key: args[:resume_variant] })
+        end
         scope = Support.like_q(scope, args[:q], "company_name", "role_title")
         apply_date_filters(scope, args)
       end

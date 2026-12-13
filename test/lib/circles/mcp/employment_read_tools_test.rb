@@ -140,6 +140,34 @@ class Circles::Mcp::EmploymentReadToolsTest < ActiveSupport::TestCase
     end
   end
 
+  test "apply_log_list exact filters source ats_provider resume_variant jd_url" do
+    keyed = Employment::Document.create!(
+      kind: "resume", label: "Keyed", catalog_key: "resume-mcp-a",
+      fingerprint: SecureRandom.hex(32), source: "upload"
+    )
+    hit = Employment::Application.create!(
+      company_name: "FilterCo", role_title: "E", status: "applied", ats_provider: "lever",
+      resume_document: keyed, jd_url: "https://example.com/jobs/filter-hit",
+      source: "assist"
+    )
+    Employment::Application.create!(
+      company_name: "FilterCo", role_title: "E", status: "applied", ats_provider: "ashby",
+      resume_document: @resume, jd_url: "https://example.com/jobs/filter-miss",
+      source: "manual"
+    )
+    body = call_json(
+      Circles::Mcp::EmploymentReadTools::ApplyLogList,
+      q: "FilterCo", source: "assist", ats_provider: "lever",
+      resume_variant: "resume-mcp-a", jd_url: hit.jd_url
+    )
+    assert_equal [ hit.id ], body["applications"].map { |r| r["id"] }
+    empty = call_json(
+      Circles::Mcp::EmploymentReadTools::ApplyLogList,
+      q: "FilterCo", resume_variant: "missing-key"
+    )
+    assert_equal [], empty["applications"]
+  end
+
   test "apply_log_list unknown args are isError not Internal error" do
     %i[page offset company_name query].each do |bad|
       resp = Circles::Mcp::EmploymentReadTools::ApplyLogList.call(
