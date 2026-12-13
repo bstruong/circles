@@ -11,33 +11,38 @@ module Circles
         open_world_hint: false
       }.freeze
 
-      APPLY_LOG_LIST_ARGS = %i[status limit q].freeze
+      APPLY_LOG_LIST_ARGS = %i[status limit q cursor].freeze
 
       ApplyLogList = MCP::Tool.define(
         name: "employment.apply_log_list",
-        description: "List Apply log rows (filter by status / company-or-role substring).",
+        description: "List Apply log rows (status / q filters). Keyset cursor paging via cursor/next_cursor (no page/offset). Sorted updated_at DESC.",
         annotations: READ_ANNOTATIONS,
         input_schema: {
           type: "object",
           additionalProperties: false,
           properties: {
             status: Circles::Mcp::Support.string_enum(Employment::Application::STATUSES, description: "Application status filter"),
-            limit: { type: "integer", description: "Max rows (default 25, max 50)" },
-            q: { type: "string", description: "Substring match on company_name or role_title" }
+            limit: { type: "integer", description: "Max rows (default 25, max 100)" },
+            q: { type: "string", description: "Substring match on company_name or role_title" },
+            cursor: { type: "string", description: "Opaque next_cursor from a prior page" }
           }
         }
       ) do |server_context:, **args|
         err = Circles::Mcp::Support.reject_unknown_args(args, APPLY_LOG_LIST_ARGS)
         next err if err
 
-        status = args[:status]
-        limit = args[:limit]
-        q = args[:q]
-        scope = Employment::Application.order(updated_at: :desc)
-        scope = scope.where(status: status) if status.present?
-        scope = Circles::Mcp::Support.like_q(scope, q, "company_name", "role_title")
-        rows = scope.limit(Circles::Mcp::Support.clamp_limit(limit)).map { |a| Circles::Mcp::EmploymentReadTools.application_json(a) }
-        Circles::Mcp::Support.json_ok({ applications: rows })
+        scope = Employment::Application.all
+        scope = scope.where(status: args[:status]) if args[:status].present?
+        scope = Circles::Mcp::Support.like_q(scope, args[:q], "company_name", "role_title")
+        rows, next_cursor, err = Circles::Mcp::ApplyLogQuery.page(scope, cursor: args[:cursor], limit: args[:limit])
+        next err if err
+
+        lim = Circles::Mcp::Support.clamp_limit(args[:limit], max: Circles::Mcp::ApplyLogQuery::LIST_MAX)
+        Circles::Mcp::Support.json_ok(
+          applications: rows.map { |a| Circles::Mcp::EmploymentReadTools.application_json(a) },
+          next_cursor: next_cursor,
+          limit: lim
+        )
       end
 
       ApplyLogGet = MCP::Tool.define(
