@@ -11,18 +11,28 @@ module Circles
         open_world_hint: false
       }.freeze
 
+      APPLY_LOG_LIST_ARGS = %i[status limit q].freeze
+
       ApplyLogList = MCP::Tool.define(
         name: "employment.apply_log_list",
         description: "List Apply log rows (filter by status / company-or-role substring).",
         annotations: READ_ANNOTATIONS,
         input_schema: {
+          type: "object",
+          additionalProperties: false,
           properties: {
             status: Circles::Mcp::Support.string_enum(Employment::Application::STATUSES, description: "Application status filter"),
             limit: { type: "integer", description: "Max rows (default 25, max 50)" },
             q: { type: "string", description: "Substring match on company_name or role_title" }
           }
         }
-      ) do |status: nil, limit: nil, q: nil, server_context:|
+      ) do |server_context:, **args|
+        err = Circles::Mcp::Support.reject_unknown_args(args, APPLY_LOG_LIST_ARGS)
+        next err if err
+
+        status = args[:status]
+        limit = args[:limit]
+        q = args[:q]
         scope = Employment::Application.order(updated_at: :desc)
         scope = scope.where(status: status) if status.present?
         scope = Circles::Mcp::Support.like_q(scope, q, "company_name", "role_title")
