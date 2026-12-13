@@ -97,7 +97,7 @@ class Circles::Mcp::EmploymentReadToolsTest < ActiveSupport::TestCase
 
   test "apply_log_list schema rejects additional properties" do
     schema = Circles::Mcp::EmploymentReadTools::ApplyLogList.input_schema.to_h
-    assert_equal false, schema[:additionalProperties] || schema["additionalProperties"]
+    assert_equal false, schema[:additionalProperties]
   end
 
   test "apply_log_get returns detail and not-found error" do

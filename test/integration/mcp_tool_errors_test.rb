@@ -64,7 +64,8 @@ class McpToolErrorsTest < ActionDispatch::IntegrationTest
     result = body["result"]
     assert result["isError"]
     text = result.dig("content", 0, "text").to_s
-    assert_match(/Unknown argument/, text)
+    # Schema additionalProperties:false may reject first; tool allow-list is the fallback.
+    assert_match(/Unknown argument|disallowed additional property/i, text)
     assert_match(/\bpage\b/, text)
     assert_match(/\boffset\b/, text)
     refute_match(/Internal error/i, text)
