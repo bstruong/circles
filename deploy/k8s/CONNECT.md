@@ -10,6 +10,30 @@ Replace `<tailnet>` with your tailnet DNS suffix (e.g. `tail12345.ts.net` →
 Project-store copy (durable): Spec Project
 `docs/circles-mcp-connect-checklist.md`.
 
+## Redeploy after `main` merges (required)
+
+**There is no GitHub Actions deploy.** CI/Review only gate PRs. Live MCP stays
+on the last image rolled onto the node until an operator rebuilds and
+`kubectl set image`s. Merging apply-log / MCP PRs alone does **not** update
+`https://circles-mcp.<tailnet>.ts.net/mcp`.
+
+Operator roll (on the k3s node, or any host with `kubectl` + registry push):
+
+1. Sync clean `origin/main` into the lab source tree (rsync or fresh clone).
+2. Build + push `<registry>/circles:<tag>` from repo-root `Dockerfile` (also
+   retag `:lab` if that is the lab convention).
+3. If `db/migrate` changed since the last roll (e.g. apply-log list/exact-filter
+   indexes): delete Job `circles-migrate`, apply
+   `deploy/k8s/migrate-job.yaml` with the new image, wait
+   `--for=condition=complete`.
+4. `kubectl -n circles set image deploy/circles web=<registry>/circles:<tag>`
+   then `rollout status deploy/circles`.
+5. Or run [`scripts/circles_k8s_roll.sh`](../../scripts/circles_k8s_roll.sh)
+   with `CIRCLES_SRC` + `CIRCLES_IMAGE` set (see script header).
+
+Do **not** put private registry hostnames, node names, LAN IPs, or tailnet
+FQDNs into public PR bodies. Keep those in the operator shell only.
+
 ## HTTPS-only clients
 
 Use `https://` MCP URLs only. Tailscale HTTP→HTTPS 301 can drop POST bodies, so
@@ -90,8 +114,15 @@ curl -fsS -H "Authorization: Bearer $MCP_BEARER_TOKEN" "$MCP_BASE/mcp/health"
 
 ### 6. Functional smoke
 
-- [ ] `employment.apply_log_list` OK
-- [ ] `employment.apply_log_summary` OK (e.g. created_after/before today)
+- [ ] `tools/list` includes `employment.apply_log_summary`
+- [ ] `employment.apply_log_list` `{limit:1}` rows include `jd_url`, `source`,
+      `resume_variant` (resume catalog key)
+- [ ] Exact filters each return OK (empty list fine): `source`, `ats_provider`,
+      `resume_variant`, `jd_url` (plus date filters `applied_after`/`before`,
+      `created_after`/`before`)
+- [ ] `employment.apply_log_summary` OK (e.g. `created_after`/`before` today)
+- [ ] Unknown list arg (e.g. `source` typo key or `page`) → tool `isError`
+      validation text, **not** JSON-RPC `-32603` Internal error
 - [ ] One write on throwaway row; UI reflects it
 - [ ] No `delete_*` tools
 

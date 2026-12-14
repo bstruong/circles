@@ -25,6 +25,32 @@ kubectl apply -f deploy/k8s/service.yaml
 kubectl apply -f deploy/k8s/ingress.yaml
 ```
 
+## Image roll (after `main` merges)
+
+CI does **not** deploy. After MCP/schema merges, rebuild and point the live
+Deployment at the new tag (migrate Job when `db/migrate` changed):
+
+```bash
+# On the node: sync src → build/push → optional migrate → set image
+export CIRCLES_SRC=/path/to/circles-src   # clean origin/main tree
+export CIRCLES_IMAGE=<registry>/circles:<tag>
+# SKIP_BUILD=1 if the image is already pushed; SKIP_MIGRATE=1 if no new migrations
+./scripts/circles_k8s_roll.sh
+```
+
+Manual equivalent: `podman`/`docker` build+push, then
+
+```bash
+kubectl -n circles delete job circles-migrate --ignore-not-found
+sed "s|circles:local|$CIRCLES_IMAGE|g" deploy/k8s/migrate-job.yaml | kubectl apply -f -
+kubectl -n circles wait --for=condition=complete job/circles-migrate --timeout=180s
+kubectl -n circles set image deploy/circles web="$CIRCLES_IMAGE"
+kubectl -n circles rollout status deploy/circles
+```
+
+Post-roll smoke: [`CONNECT.md`](./CONNECT.md) §6 (summary tool, list row keys,
+exact/date filters, unknown-arg → validation not Internal error).
+
 ## Health
 
 - In-cluster probes use `GET /up` (no Bearer).
